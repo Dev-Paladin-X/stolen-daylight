@@ -34,6 +34,9 @@ function boot(){ const c=document.getElementById('game'), ui=document.getElement
   c.addEventListener('mousemove',e=>{if(!SS.G||!SS.G.map)return;const h=SS.render.screenToTile(e.clientX,e.clientY);SS.render.hover=h;const k=h+'|'+SS.G.turn;if(k!==hk){hk=k;safe(()=>{SS.render.previewPath=(!modal()&&!SS.G.targeting&&!SS.engine.busy&&SS.G.map.seen[h[1]*SS.G.map.w+h[0]])?SS.engine.path(SS.G.player.x,SS.G.player.y,h[0],h[1],{adjacent:!SS.engine.walkable(h[0],h[1])}):null;});hud();}});
   c.addEventListener('mousedown',e=>{safe(()=>SS.audio&&SS.audio.unlock());if(!inGame()||modal())return;const h=SS.render.screenToTile(e.clientX,e.clientY);SS.render.previewPath=null;
     if(e.button===0)safe(()=>SS.engine.playerClick(h[0],h[1]),'click'); else if(e.button===2){const a=!SS.G.targeting&&SS.G.online&&SS.engine.visible(h[0],h[1])&&SS.engine.actorAt(h[0],h[1]);if(a&&a.kind==='player'&&a.uid!==SS.G.player.uid)safe(()=>SS.ops.run('give',a.uid),'give');else if(SS.G.targeting)SS.engine.cancelTarget();else if(SS.engine.stop)SS.engine.stop();}hud();});
+  let pinch=0; const gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  c.addEventListener('touchstart',e=>{pinch=e.touches.length===2?gap(e):0;},{passive:true});
+  c.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length!==2||!pinch)return;const g=gap(e);if(Math.abs(g-pinch)<30)return;safe(()=>SS.render.setZoom(SS.render.zoom+(g>pinch?.25:-.25)));pinch=g;},{passive:false});
   c.addEventListener('contextmenu',e=>e.preventDefault());
   c.addEventListener('wheel',e=>{e.preventDefault();safe(()=>SS.render.setZoom(SS.render.zoom+(e.deltaY<0?.25:-.25)));},{passive:false});
   ['turn','mapchange','heal','damage','status','levelup','equip','pickup','quest','useItem','sync'].forEach(ev=>SS.onView(ev,()=>{clearTimeout(boot.t);boot.t=setTimeout(hud,10);}));

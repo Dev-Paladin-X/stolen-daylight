@@ -123,6 +123,7 @@ hud.update=function(){ if(!R||!R.isConnected)return; const G=SS.G; set('on',!!G,
 };
 /* one-time control hints */
 const HINTS={move:'<b>Move:</b> click a tile, or use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>',attack:'<b>Attack:</b> click an enemy. Skills are on <kbd>1</kbd> to <kbd>0</kbd>, then click a target',inventory:'<b>Inventory:</b> press <kbd>I</kbd> to equip, eat and use what you carry',rest:'<b>Rest:</b> press <kbd>R</kbd> when no enemy is near to recover health and energy'};
+if(typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches) Object.assign(HINTS,{move:'<b>Move:</b> tap where you want to go. Tap a building to walk to its door. Pinch to zoom',attack:'<b>Attack:</b> tap an enemy. For a skill, tap it on the bar, then tap a target',inventory:'<b>Inventory:</b> tap the backpack to equip, eat and use what you carry',rest:'<b>Rest:</b> tap the tent when no enemy is near to recover health and energy'});
 let seen=null,steps=0,hint=null;
 function load(){ if(seen)return; try{seen=JSON.parse(localStorage.getItem('daylight_hints'))||{};}catch(e){seen={};} }
 function did(k){ load(); if(seen[k])return; seen[k]=1; try{localStorage.setItem('daylight_hints',JSON.stringify(seen));}catch(e){} }

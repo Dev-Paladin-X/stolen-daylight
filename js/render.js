@@ -132,9 +132,20 @@ function sorted(G,m,p,V){const L=[];const pn=anim(p),px=(pn.x+.5)*T,py=(pn.y+.35
     let c=roofC.get(r);if(!c){c=art('roof',r.roof,r.w,r.h);if(c&&c.c)c=c.c;if(!okc(c))c=fallback('r'+r.roof+r.w+'x'+r.h,r.roof==='tin'?'#4a5664':r.roof==='neon'?'#2c263e':'#2e313c',r.w*T+8,r.h*T);roofC.set(r,c);}
     const X=r.x*T+(c.ox!==undefined?c.ox:(r.w*T-c.width)/2),Y=r.y*T+(c.oy!==undefined?c.oy:(r.h-1)*T+4-c.height);const inside=r._in,cover=!inside&&px>X&&px<X+c.width&&py>Y&&py<Y+c.height&&pn.y<r.y+r.h;
     const ta=inside?0:cover?.45:1;roofA[i]=(roofA[i]===undefined?1:roofA[i])+(ta-(roofA[i]===undefined?1:roofA[i]))*Math.min(1,dt*7);if(roofA[i]<.02)return;
-    L.push({k:r.y+r.h-1+.15,f:()=>{ctx.globalAlpha=roofA[i]>.98?1:roofA[i];ctx.drawImage(c,X,Y);ctx.globalAlpha=1;}});});
+    L.push({k:r.y+r.h-1+.15,f:()=>{ctx.globalAlpha=roofA[i]>.98?1:roofA[i];ctx.drawImage(c,X,Y);for(const d of SS.engine.roofDoors(m,r))entrance(m,r,d,X,Y);ctx.globalAlpha=1;}});});
   L.sort((a,b)=>a.k-b.k);for(const d of L){try{d.f();}catch(e){R.lastError=e;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}}
 }
+// A roof hides doors in the north, west and east walls: cut the doorway out of it and light the way in.
+function entrance(m,r,d){const base=ctx.globalAlpha,x=d.x*T,y=d.y*T,dx=d.x===r.x?-1:d.x===r.x+r.w-1?1:0,dy=dx?0:-1,col=d.locked?'255,90,80':'90,240,215';
+  const L=x-(dx<0?9:3),W=T+(dx?12:6),U=y-(dx?16:26),H=y+T-U+(dx?3:0);
+  ctx.fillStyle='#070b12';ctx.fillRect(L-2,U-2,W+4,H+4);ctx.fillStyle='#1c2736';ctx.fillRect(L,U,W,H);
+  let c=art('door',{...d,x:d.x,y:d.y},m);if(c&&c.c)c=c.c;if(okc(c))ctx.drawImage(c,x+(T-c.width)/2,y+T-c.height);
+  ctx.strokeStyle='rgb('+col+')';ctx.lineWidth=2;ctx.strokeRect(L,U,W,H);
+  ctx.globalCompositeOperation='lighter';const ox=x+16+dx*T*.9,oy=y+16+dy*T*.9,g=ctx.createRadialGradient(ox,oy,2,ox,oy,44);g.addColorStop(0,'rgba('+col+',.38)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(ox-44,oy-44,88,88);
+  // chevrons on the ground outside, running toward the door
+  ctx.strokeStyle='rgb('+col+')';ctx.lineWidth=3;for(let i=0;i<3;i++){const q=14+i*11,cx=dx?(dx<0?L:L+W)+dx*q:x+16,cy=dx?y+16:U-q;ctx.globalAlpha=base*(.3+.6*Math.max(0,Math.sin(time*4+i*1.1)));ctx.beginPath();
+    if(dx){ctx.moveTo(cx+dx*3,cy-7);ctx.lineTo(cx-dx*3,cy);ctx.lineTo(cx+dx*3,cy+7);}else{ctx.moveTo(cx-7,cy-3);ctx.lineTo(cx,cy+3);ctx.lineTo(cx+7,cy-3);}ctx.stroke();}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=base;}
 function ringColor(a,p){return a===p?'rgba(235,235,225,':a.kind==='player'?'rgba(120,190,235,':a.faction==='hostile'?'rgba(205,50,40,':a.faction==='ally'?'rgba(90,190,90,':'rgba(200,180,110,';}
 function actor(a,n,p){let X=n.x*T,Y=n.y*T-n.hop,frame=0;const big=(a.id&&/^(walker|press_rig|mirror_eye|meridian)$/.test(a.id))?2:1;
   if(a.dead||a.down)frame=3;else if(n.lunge>0){frame=2;const l=Math.sin(Math.min(1,(.24-n.lunge)/.24)*Math.PI);X+=n.dx*l;Y+=n.dy*l;}else frame=(Math.floor(time*1.7+n.ph)&1);

@@ -31,7 +31,7 @@ M.relay={name:'Relay Nine',w:62,h:46,ambient:'school',dark:.25,outdoors:true,lev
   b.spawn('start',10,36); put(b,'barricade',[[17,31],[18,40]]); put(b,'crate',[[4,42],[5,42],[19,42]],{loot:'crate'}); b.prop('streetlight',19,27); b.prop('streetlight',2,31);
   b.prop('billboard',9,28,{name:'Billboard',text:'HELION CONCORD. A BRIGHTER TOMORROW, FROM 40 CREDS AN HOUR.'}); b.scatter(['puddle','trash','cable'],2,29,18,13,12,3);
   b.mob('dace',14,33,{faction:'neutral',dialogue:'dace',tag:'dace_friend',group:'squad'}); b.mob('trooper',13,39,{faction:'neutral',dialogue:'trooper',group:'squad'}); b.mob('trooper',7,32,{faction:'neutral',dialogue:'trooper',group:'squad'});
-  b.trigger(8,34,5,5,{id:'land',text:'Relay Nine squats at the end of the deck, half its windows dark. Sergeant Dace waves you toward the door.\n\nClick or tap to move. Everything takes a turn, and everyone takes theirs after you.'});
+  b.trigger(8,34,5,5,{id:'land',text:'Relay Nine squats at the end of the deck, half its windows dark. Sergeant Dace waves you toward the front door, on the right side of the deck, where the arrows are.\n\nClick or tap to move. Tap a building to walk to its door. Everything takes a turn, and everyone takes theirs after you.'});
   // the building: solid, then hollowed out
   b.fill(22,3,38,39,'w_conc'); b.map.roofs.push({x:22,y:3,w:38,h:39,roof:'tar',name:'Relay Nine'});
   cut(b,23,27,9,9,'tiles'); b.door(22,31); b.light(20,31,4,'#ff5a5a');                                       // lobby

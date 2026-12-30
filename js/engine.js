@@ -222,9 +222,19 @@ E.attack=strike;
 
 function talk(a){ const p=P(); if(a.x!==p.x){ p.dir=a.x>p.x?1:-1; a.dir=-p.dir; } E.stop(); if(SS.ui&&SS.ui.dialogue) SS.ui.dialogue.open(a); }
 
+// doors that a roof covers when seen from outside (the south wall is always in view)
+E.roofDoors=(m,r)=>(m.doors||[]).filter(d=>!d.secret&&d.y<r.y+r.h-1&&d.y>=r.y&&d.x>=r.x&&d.x<r.x+r.w&&(d.y===r.y||d.x===r.x||d.x===r.x+r.w-1));
+const under=(r,q)=>q.x>=r.x&&q.x<r.x+r.w&&q.y>=r.y&&q.y<r.y+r.h;
+// a click on a building from outside walks to its nearest door
+function toBuilding(x,y){ const p=P(), m=M(), at={x,y}, r=(m.roofs||[]).find(r=>under(r,at)&&!under(r,p)); if(!r) return false;
+  if(E.visible(x,y)&&(E.actorAt(x,y)||doorAt(x,y)||itemsAt(x,y).length||(propAt(x,y)&&usable(propAt(x,y))))) return false;
+  let best=null; for(const d of m.doors) if(!d.secret&&under(r,d)&&(d.y===r.y||d.y===r.y+r.h-1||d.x===r.x||d.x===r.x+r.w-1)){ const q=E.path(p.x,p.y,d.x,d.y,{player:true,adjacent:true}); if(!q.length&&SS.dist(p,d)>1) continue; const n=q.length+(d.locked?1e3:0); if(!best||n<best.n) best={n,d,q}; }
+  if(!best) return false; const {d,q}=best;
+  if(E.inCombat()&&q.length){ walk(q.slice(0,1)); return true; }
+  walk(q,()=>{ if(d.locked) SS.log('This door is locked.'); else if(!d.open) E.interact(d); else E.playerGoTo(d.x,d.y); }); return true; }
 E.playerClick=(x,y)=>{ const G=SS.G; if(!G||G.over) return; if(E.busy){ E.stop(); return; }
   if(G.targeting){ const t=G.targeting; E.useSkill(t,x,y); return; }
-  if(!ready()) return; const p=G.player,m=G.map; if(!inb(m,x,y)||!m.seen[y*m.w+x]) return;
+  if(!ready()) return; const p=G.player,m=G.map; if(!inb(m,x,y)||toBuilding(x,y)||!m.seen[y*m.w+x]) return;
   const vis=E.visible(x,y), a=vis?E.actorAt(x,y):null;
   if(a===p){ if(itemsAt(x,y).length) E.pickup(); else { const e=m.exits.find(e=>over(e,x,y)); if(e) checkExit(x,y); else { const q=propAt(x,y); if(q&&usable(q)) E.interact(q); else E.endTurn(); } } return; }
   if(a&&a.faction==='hostile'){ if(adist(p,a)<=range()&&(range()<=1||E.los(p.x,p.y,a.x,a.y))){ strike(a); return; }

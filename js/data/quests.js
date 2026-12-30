@@ -2,7 +2,7 @@
 const s=(...a)=>a.map(text=>({text}));
 SS.DATA.quests={
 relay9:{name:'Incursion Forty-Two',giver:'rook',main:true,stages:s(
- 'Relay Nine is held by synth insurgents. Clear the building and recover the core. Leave nobody.',
+ 'Relay Nine is held by synth insurgents. Go in by the door on the right side of the deck, clear the building and recover the core. Leave nobody.',
  'There are no insurgents. Relay Nine is a school, and Rook wants it burned. Get out by the drain hatch in the plant room.',
  'Halo Nine is officially dead. Cross the drains and reach Lantern Row, where Wick said to meet.'),xp:170,gold:40,items:[{id:'stim',qty:1}]},
 saints:{name:'The Price of Heat',giver:'kestrel',main:true,stages:s(

@@ -2,7 +2,8 @@
 --serif:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--hot:#ff4aaa;--sun:#ffc850}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#04070c;overflow:hidden;color:var(--ink);font:14px/1.4 var(--serif);user-select:none;-webkit-user-select:none}
-#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;image-rendering:pixelated}
+#game,#ui{touch-action:manipulation}
+#game{touch-action:none;position:fixed;inset:0;width:100vw;height:100vh;display:block;image-rendering:pixelated}
 #ui{position:fixed;inset:0;pointer-events:none;z-index:10}
 #ui .panel,#ui .btn,#ui .slot,#ui .modal,#ui .hit{pointer-events:auto}
 canvas.px,.slot canvas,.portrait canvas{image-rendering:pixelated}
