@@ -79,3 +79,22 @@
 .pp-set{width:380px}.pp-set .pp-body{flex-direction:column;gap:10px}.pp-slider{display:flex;align-items:center;gap:10px}.pp-slider span{width:100px}.pp-slider input{flex:1;accent-color:#36b6c4}.pp-slider b{width:42px;text-align:right}
 .pp-btns{display:flex;flex-direction:column;gap:7px;margin-top:6px}.pp-btns .btn{width:100%}
 .pp-panel button:disabled{opacity:.4;cursor:default}
+
+/* the card of the selected item */
+.pp-item.pp-picked{outline:2px solid #ffc850;outline-offset:-1px;background:#ffc8502b}
+.pp-card{width:290px;font-size:14px;padding:12px 14px}
+.pp-card.pp-empty{align-items:center;justify-content:center;text-align:center}
+.pp-cardscroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pp-cardtop{display:flex;gap:12px;align-items:flex-start;padding-right:26px}.pp-cardinfo{flex:1;min-width:0}
+.pp-cardicon{flex:none;width:72px;min-height:80px;display:flex;align-items:center;justify-content:center;border:1px solid #324f74}
+.pp-card .pp-tname{font-size:18px}.pp-card .pp-tsub{font-size:13px}.pp-tsub b{color:#cadbde}
+.pp-cardacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pp-cardacts:empty{display:none}
+.pp-cardacts .btn{padding:9px 14px;min-height:40px}.pp-cardacts .pp-main{border-color:#ffc850;color:#ffe2a0}
+.pp-cmp h5{margin:6px 0 2px;font:600 14px var(--serif)}.pp-cmp i{font-style:normal;font-weight:400;color:#6b889c}.pp-cmp .pp-trow b{white-space:nowrap}
+.pp-layer.pp-wrap{flex-wrap:wrap;align-content:center}
+.pp-under,.pp-over{width:min(690px,calc(100vw - 16px))}.pp-under{height:220px}
+.pp-under .pp-cardscroll,.pp-over .pp-cardscroll{display:grid;grid-template-columns:1fr 1.15fr;column-gap:20px;align-content:start}
+.pp-under .pp-cardscroll>:nth-child(3),.pp-over .pp-cardscroll>:nth-child(3){grid-column:2;grid-row:1/span 2}
+.pp-under .pp-cardtop,.pp-over .pp-cardtop{padding-right:0}.pp-under .pp-tcmp,.pp-over .pp-tcmp{border-top:0;margin-top:0;padding-right:30px}
+.pp-over{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-height:62%;z-index:4}.pp-over.pp-empty{display:none}
+@media(min-width:1000px){.pp-under,.pp-over{width:960px}.pp-under .pp-cardscroll,.pp-over .pp-cardscroll{grid-template-columns:300px 1fr}.pp-under .pp-cmps,.pp-over .pp-cmps{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}}

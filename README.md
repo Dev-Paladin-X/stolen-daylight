@@ -31,6 +31,7 @@ It has been night in Veyra Low for sixty-one years. The Helion Concord owns a mi
 | R | rest (not while enemies are near) |
 | F | search for traps and hidden doors |
 | I C K J M O | inventory, character, skills, journal, map, settings |
+| Click an item | see its card, and how it compares with what you wear |
 | Right click / Esc | cancel |
 | Mouse wheel | zoom |
 | F5 | save (the game also saves on every area change) |

@@ -22,7 +22,7 @@ function showTip(html,x,y){
   const r=tip.getBoundingClientRect(); tip.style.left=Math.max(4,Math.min(x+16,innerWidth-r.width-6))+'px'; tip.style.top=Math.max(4,Math.min(y+12,innerHeight-r.height-6))+'px';
 }
 function hideTip(){ if(UI.tooltip&&UI.tooltip.hide)UI.tooltip.hide(); if(tip)tip.style.display='none'; }
-function tipOn(e,fn){e.addEventListener('pointermove',ev=>{if(!drag||!drag.on)showTip(fn(),ev.clientX,ev.clientY);}); e.addEventListener('pointerleave',hideTip);}
+function tipOn(e,fn){e.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch')return;if(!drag||!drag.on)showTip(fn(),ev.clientX,ev.clientY);}); e.addEventListener('pointerleave',hideTip);}
 function recalc(){try{SS.combat.calcStats(P());}catch(e){}}
 
 const O=SS.ops, slotOf=O.slotOf, run=O.run;
@@ -46,14 +46,14 @@ function quick(src,it,ev){const d=def(it);if(src.t==='theirs')return;
 
 /* ---------- item tooltip ---------- */
 const RAR={common:'#c9c2b2',uncommon:'#7fae6a',rare:'#6f9fd8',unique:'#d79a4a'};
-const LBL={accuracy:'Accuracy',crit:'Crit chance',critMul:'Crit damage',fumble:'Fumble chance',dodge:'Dodge',block:'Block chance',blockPower:'Block power',prot:'Protection',armorPen:'Armor penetration',counter:'Counter chance',vision:'Vision',stealth:'Stealth',magicPower:'Magic power',hpRegen:'Health regen',enRegen:'Energy regen',bleedRes:'Bleed resistance',stunRes:'Control resistance',painRes:'Pain resistance',moveRes:'Move resistance',dmgMul:'Weapon damage',bleedChance:'Bleed chance',stunChance:'Stun chance',dazeChance:'Daze chance',knockChance:'Knockback chance',str:'Strength',dex:'Dexterity',wis:'Wisdom',con:'Constitution',int:'Intelligence',cha:'Charisma',maxHp:'Max health',maxEn:'Max energy'};
+const LBL={accuracy:'Accuracy',crit:'Crit chance',critMul:'Crit damage',fumble:'Fumble chance',dodge:'Dodge',block:'Block chance',blockPower:'Block power',prot:'Protection',armorPen:'Armor penetration',counter:'Counter chance',vision:'Vision',stealth:'Stealth',magicPower:'Signal power',hpRegen:'Health regen',enRegen:'Energy regen',bleedRes:'Bleed resistance',stunRes:'Control resistance',painRes:'Pain resistance',moveRes:'Move resistance',dmgMul:'Weapon damage',bleedChance:'Bleed chance',stunChance:'Stun chance',dazeChance:'Daze chance',knockChance:'Knockback chance',str:'Strength',dex:'Dexterity',wis:'Wisdom',con:'Constitution',int:'Intelligence',cha:'Charisma',maxHp:'Max health',maxEn:'Max energy'};
 const FLAT=/^(prot|vision|blockPower|hpRegen|enRegen|str|dex|con|int|wis|cha|maxHp|maxEn|range|stealth)$/;
 const lbl=k=>LBL[k]||(/^resist_/.test(k)?cap(k.slice(7))+' resistance':cap(k));
 const fmt=(k,v)=>(v>0?'+':'')+(Math.round(v*10)/10)+(FLAT.test(k)?'':'%');
 const LOWGOOD={fumble:1};
 function avg(d){let s=0;for(const k in d.dmg||{})s+=(d.dmg[k][0]+d.dmg[k][1])/2;return s;}
 function body(it){const d=def(it);let h='<div class="pp-tname" style="color:'+(RAR[d.rarity]||RAR.common)+'">'+esc(d.name)+(it.qty>1?' x'+it.qty:'')+'</div>';
-  h+='<div class="pp-tsub">'+cap(d.rarity||'common')+' '+(d.twoHand?'two-handed ':'')+esc((d.wclass||d.slot&&d.type==='armor'?(d.wclass||d.slot+' armor'):d.type)||'')+'</div>';
+  h+='<div class="pp-tsub">'+cap(d.rarity||'common')+' '+(d.twoHand?'two-handed ':'')+esc((d.wclass||d.slot&&d.type==='armor'?(d.wclass||d.slot+' armor'):d.slot==='off'&&d.light?'light, held in the off hand':d.type)||'')+'</div>';
   for(const k in d.dmg||{})h+='<div class="pp-trow"><span>'+cap(k)+' damage</span><b>'+d.dmg[k][0]+'-'+d.dmg[k][1]+'</b></div>';
   if(d.ranged)h+='<div class="pp-trow"><span>Range</span><b>'+d.ranged+'</b></div>';
   if(d.prot)h+='<div class="pp-trow"><span>Protection</span><b>'+d.prot+'</b></div>';
@@ -65,20 +65,77 @@ function body(it){const d=def(it);let h='<div class="pp-tname" style="color:'+(R
     else if(typeof v==='number'){const bad=/hunger|thirst|pain|intox|fatigue/.test(k);h+='<div class="pp-trow"><span>'+(U[k]||cap(k))+'</span><b class="'+((v>0)!==bad?'pp-up':'pp-dn')+'">'+(v>0?'+':'')+v+'</b></div>';}}
   if(it.charges!=null)h+='<div class="pp-trow"><span>Charges</span><b>'+it.charges+'</b></div>';
   return h;}
+/* what putting this on would change: a two-handed weapon also costs you the off hand, and the other way round */
+function swaps(it){const q=P().equip||{},s=slotOf(it),d=def(it),out=[];if(!s)return out;if(q[s])out.push(q[s]);
+  if(s==='main'&&d.twoHand&&q.off)out.push(q.off);if(s==='off'&&q.main&&def(q.main).twoHand)out.push(q.main);return out;}
+function changes(it){const old=swaps(it),up=[],dn=[],s=slotOf(it),d=def(it),F=old.map(def),n1=v=>Math.round(v*10)/10;
+  const row=(name,a,b,v,k)=>{if(v)((v>0)!==!!LOWGOOD[k]?up:dn).push({name,a,b,v:n1(v)});};
+  const sum=(l,f)=>l.reduce((t,x)=>t+(+f(x)||0),0), dm=l=>{let lo=0,hi=0;for(const x of l)for(const k in x.dmg||{}){lo+=x.dmg[k][0];hi+=x.dmg[k][1];}return [lo,hi];};
+  const A=dm(F),B=dm([d]);if(A[0]+A[1]||B[0]+B[1])row('Damage',A[1]?A.join('-'):'none',B[1]?B.join('-'):'none',(B[0]+B[1]-A[0]-A[1])/2);
+  const num=(name,f,k)=>{const a=n1(sum(F,f)),b=n1(f(d)||0);row(name,k&&!FLAT.test(k)?a+'%':a,k&&!FLAT.test(k)?b+'%':b,b-a,k);};
+  if(d.ranged||F.some(x=>x.ranged)){const a=Math.max(0,...F.map(x=>x.ranged||0)),b=d.ranged||0;row('Range',a||'melee',b||'melee',b-a);}
+  num('Protection',x=>x.prot);num('Light',x=>x.light);
+  new Set([d].concat(F).flatMap(x=>Object.keys(x.stats||{}))).forEach(k=>num(lbl(k),x=>(x.stats||{})[k],k));
+  if(s!=='main'&&s!=='off'||old.length===1&&slotOf(old[0])===s){const a=Math.round(sum(old,x=>x.dur!=null?x.dur:def(x).dur)),b=Math.round(it.dur!=null?it.dur:d.dur||0);if(a&&b&&!d.light)row('Condition',a,b,b-a);}
+  // skills that need a certain kind of weapon in hand
+  const m=P().equip&&P().equip.main,was=m&&def(m).wclass,now=s==='main'?d.wclass:s==='off'&&m&&def(m).twoHand?null:was;
+  const sh=P().equip&&P().equip.off,hadS=!!sh&&def(sh).type==='shield',hasS=s==='off'?d.type==='shield':hadS&&!old.includes(sh);
+  if(hadS!==hasS)for(const id of P().skills||[]){const k=SS.DATA.skills[id]||{};if(k.shield)(hasS?up:dn).push({name:esc(k.name),word:hasS?'can be used':'cannot be used'});}
+  if(was!==now)for(const id of P().skills||[]){const k=SS.DATA.skills[id]||{};if(!k.weapon)continue;const x=k.weapon.includes(was),y=k.weapon.includes(now);if(x!==y)(y?up:dn).push({name:esc(k.name),word:y?'can be used':'cannot be used'});}
+  return {old,up,dn};}
+function compare(it){const s=slotOf(it);if(!s)return '';const {old,up,dn}=changes(it),nm=SLOTN[s]||cap(s);
+  if(!old.length)return '<div class="pp-tcmp"><div class="pp-tsub">Goes in: '+nm+'. Nothing is worn there now.</div></div>';
+  const list=(t,c,l)=>l.length?'<div class="pp-cmp"><h5 class="'+c+'">'+t+'</h5>'+l.map(r=>'<div class="pp-trow"><span>'+r.name+'</span><b class="'+c+'">'+(r.word||'<i>'+r.a+' &rarr;</i> '+r.b+' ('+(r.v>0?'+':'')+r.v+')')+'</b></div>').join('')+'</div>':'';
+  return '<div class="pp-tcmp"><div class="pp-tsub">Replaces <b>'+old.map(o=>esc(def(o).name)).join('</b> and <b>')+'</b></div><div class="pp-cmps">'+(list('&#9650; Better','pp-up',up)+list('&#9660; Worse','pp-dn',dn)||'<div class="pp-tsub">No difference</div>')+'</div></div>';}
+const SLOTN={main:'main hand',off:'off hand',chest:'chest',head:'head',back:'back',hands:'hands',feet:'feet',waist:'waist',ring:'ring',amulet:'amulet'};
+
+/* ---------- the card of the selected item ---------- */
+let sel=null;
+function locate(uid){const p=P();if(!p||!uid)return null;for(const s in p.equip||{})if(p.equip[s]&&p.equip[s].uid===uid)return {src:{t:'equip',slot:s},it:p.equip[s]};
+  let it=(p.inv||[]).find(i=>i.uid===uid);if(it)return {src:{t:'inv'},it};
+  const sd=SIDE[cur]&&O.side();if(sd&&(it=(sd.list||[]).find(i=>i.uid===uid)))return {src:{t:{shop:'shop',give:'theirs'}[sd.t]||'cont'},it};
+  const g=O.ground().find(g=>g.it.uid===uid);return g?{src:{t:'ground'},it:g.it}:null;}
+function select(it){sel=it&&it.uid;hideTip();sfx('click');drawCard();}
+function actions(src,it){const d=def(it),L=[],a=(t,f,c)=>L.push([t,f,c]),wear=slotOf(it),read=LETTERS[it.id]||d.text;
+  const put=()=>a('Equip',()=>go('equip',src,it),'pp-main');
+  if(src.t==='theirs')return L;
+  if(src.t==='shop'){a('Buy one, '+O.unit(it,true),()=>go('buy',src,it,false),'pp-main');if((it.qty||1)>1)a('Buy all, '+O.unit(it,true)*it.qty,()=>go('buy',src,it,true));return L;}
+  if(src.t==='cont'||src.t==='ground'){a(src.t==='cont'?'Take':'Pick up',()=>go('toPack',src,it),'pp-main');if(wear)put();return L;}
+  if(cur==='trade'&&O.wants(it))a('Sell, '+O.unit(it,false)*(it.qty||1),()=>go('sell',src,it));
+  if(cur==='container')a('Store',()=>go('toCont',src,it));
+  if(cur==='give')a('Hand over',()=>go('toHero',src,it));
+  if(src.t==='equip'){a('Take off',()=>go('unequip',src,it));return L;}
+  if(wear)put();else if(read)a('Read',()=>{selLetter=it.id;invTab='letters';UI.openPanel('journal');},'pp-main');
+  else if(d.type==='consumable'||d.use){a('Use',()=>go('use',src,it),'pp-main');
+    const hb=P().hotbar||[],i=hb.findIndex(x=>!x);if(i>=0&&d.type==='consumable'&&!hb.some(x=>x&&x.item===it.id))a('Put on bar',()=>{run('hotbar',i,{item:it.id});hudUp();refresh();});}
+  if(cur==='inventory')a('Drop',()=>go('toGround',src,it));
+  return L;}
+function drawCard(){if(!layer)return;const c=layer.querySelector('.pp-card');if(!c)return;const f=locate(sel);if(!f)sel=null;
+  layer.querySelectorAll('.pp-item').forEach(e=>e.classList.toggle('pp-picked',!!sel&&e.dataset.uid===String(sel)));
+  c.innerHTML='';c.classList.toggle('pp-empty',!f);
+  if(!f){c.appendChild(el('div','pp-dim','Select an item to see its card.'));return;}
+  const {src,it}=f,d=def(it),top=el('div','pp-cardtop'),k=Math.min(64/((d.w||1)*CELL),76/((d.h||1)*CELL),1.6),ic=el('div','pp-cardicon pp-r-'+(d.rarity||'common'));
+  ic.appendChild(art('itemIcon',it.id,(d.w||1)*CELL*k,(d.h||1)*CELL*k));top.append(ic,el('div','pp-cardinfo',body(it)));
+  const x=btn('&times;',()=>{sel=null;drawCard();},'pp-close');x.setAttribute('aria-label','Close card');
+  const pr=src.t==='shop'?'Costs '+O.unit(it,true)+' creds':cur==='trade'&&mine(src)?(O.wants(it)?'Sells for '+O.unit(it,false)*(it.qty||1)+' creds':'This merchant does not want it'):'Worth '+(d.price||0)+' creds';
+  const scr=el('div','pp-cardscroll');scr.append(top,el('div','pp-cardtext',(d.desc?'<div class="pp-tdesc">'+esc(d.desc)+'</div>':'')+'<div class="pp-tgold">'+(src.t==='equip'?'Equipped. ':'')+pr+'</div>'));
+  if(src.t!=='equip'&&src.t!=='theirs'){const h=compare(it);if(h)scr.appendChild(el('div','',h));}
+  const ac=el('div','pp-cardacts');actions(src,it).forEach(([t,fn,cl])=>ac.appendChild(btn(t,fn,cl)));
+  c.append(x,scr,ac);}
+/* beside the panels when there is room, under them when there is not, and over them on a small screen */
+function placeCard(){const c=el('div','panel pp-panel pp-card');let w=0,h=0;layer.querySelectorAll('.pp-panel').forEach(p=>{w+=p.offsetWidth+10;h=Math.max(h,p.offsetHeight);});
+  const side=w+300<=layer.clientWidth-8,under=!side&&h+230<=layer.clientHeight;
+  c.classList.add(side?'pp-beside':under?'pp-under':'pp-over');if(side)c.style.height=h+'px';else if(under)c.style.height=Math.min(360,layer.clientHeight-h-14)+'px';layer.classList.toggle('pp-wrap',under);layer.appendChild(c);drawCard();}
 function itemTip(src,it){const d=def(it),p=P();let h='<div class="pp-tipbody">'+body(it);
   if(d.desc)h+='<div class="pp-tdesc">'+esc(d.desc)+'</div>';
   const pr=src.t==='shop'?'Costs '+O.unit(it,true):cur==='trade'?(O.wants(it)?'Sells for '+O.unit(it,false)*(it.qty||1):'Unwanted here'):'Worth '+(d.price||0);
   h+='<div class="pp-trow pp-tgold"><span>'+pr+'</span></div>';
-  const s=slotOf(it),e=s&&src.t!=='equip'&&p.equip&&p.equip[s];
-  if(e){const f=def(e),rows=[];const df=(n,v,k)=>{v=Math.round(v*10)/10;if(v)rows.push('<div class="pp-trow"><span>'+n+'</span><b class="'+((v>0)!==!!LOWGOOD[k]?'pp-up':'pp-dn')+'">'+(v>0?'+':'')+v+'</b></div>');};
-    df('Average damage',avg(d)-avg(f));df('Protection',(d.prot||0)-(f.prot||0));
-    new Set(Object.keys(d.stats||{}).concat(Object.keys(f.stats||{}))).forEach(k=>df(lbl(k),(+(d.stats||{})[k]||0)-(+(f.stats||{})[k]||0),k));
-    h+='<div class="pp-tcmp"><div class="pp-tsub">Compared with '+esc(f.name)+'</div>'+(rows.join('')||'<div class="pp-tsub">No difference</div>')+'</div>';}
+  const s=slotOf(it);if(src.t!=='equip'&&src.t!=='theirs')h+=compare(it);
   const hint=src.t==='theirs'?'In their pack':cur==='give'&&mine(src)?'Right-click: hand over':{shop:'Right-click: buy one (Shift: all)',cont:'Right-click: take',ground:'Right-click: pick up',equip:'Right-click: take off'}[src.t]||(cur==='trade'?'Right-click: sell':cur==='container'?'Right-click: store':s?'Right-click: equip':(LETTERS[it.id]||d.text)?'Right-click: read':d.use?'Right-click: use':'Drag to move');
   return h+'<div class="pp-thint">'+hint+'</div></div>';}
 
 /* ---------- drag and drop ---------- */
-function itemEl(src,it,px,py,fit){const d=def(it),w=(d.w||1)*CELL,h=(d.h||1)*CELL,e=el('div','pp-item pp-r-'+(d.rarity||'common'));
+function itemEl(src,it,px,py,fit){const d=def(it),w=(d.w||1)*CELL,h=(d.h||1)*CELL,e=el('div','pp-item pp-r-'+(d.rarity||'common'));e.dataset.uid=it.uid;
   let iw=w,ih=h;if(fit){const k=Math.min(fit[0]/w,fit[1]/h,1);iw=w*k;ih=h*k;}
   e.style.width=(fit?fit[0]:w)+'px';e.style.height=(fit?fit[1]:h)+'px';if(!fit){e.style.left=px+'px';e.style.top=py+'px';}
   e.appendChild(art('itemIcon',it.id,iw,ih));
@@ -86,24 +143,25 @@ function itemEl(src,it,px,py,fit){const d=def(it),w=(d.w||1)*CELL,h=(d.h||1)*CEL
   if(d.dur&&it.dur!=null&&it.dur<d.dur*.35)e.classList.add('pp-worn');
   if(src.t==='shop'&&O.unit(it,true)>(P().gold||0))e.classList.add('pp-poor');
   if(drag&&drag.it===it)e.classList.add('pp-dragging');
-  tipOn(e,()=>itemTip(src,it));
+  e.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch'||drag&&drag.on||String(sel)===e.dataset.uid)return;showTip(itemTip(src,it),ev.clientX,ev.clientY);});e.addEventListener('pointerleave',hideTip);
+  if(src.t==='theirs')e.addEventListener('click',()=>select(it));
   e.addEventListener('contextmenu',ev=>{ev.preventDefault();ev.stopPropagation();hideTip();quick(src,it,ev);});
   e.addEventListener('pointerdown',ev=>{if(ev.button!==0||src.t==='theirs')return;ev.preventDefault();const r=e.getBoundingClientRect();
     startDrag(ev,{it,src,w,h,gx:fit?w/2:ev.clientX-r.left,gy:fit?h/2:ev.clientY-r.top,node:e,ghost:()=>art('itemIcon',it.id,w,h)});});
   e.addEventListener('dblclick',ev=>quick(src,it,ev));
   return e;}
-function startDrag(ev,o){drag=Object.assign(o,{sx:ev.clientX,sy:ev.clientY,on:false});}
+function startDrag(ev,o){drag=Object.assign(o,{sx:ev.clientX,sy:ev.clientY,on:false,slack:ev.pointerType==='touch'?12:5});}
 function gridCell(g,x,y){const r=g.getBoundingClientRect();return [Math.round((x-drag.gx-r.left)/CELL),Math.round((y-drag.gy-r.top)/CELL)];}
 function clearMarks(){layer.querySelectorAll('.pp-ok,.pp-no').forEach(e=>e.classList.remove('pp-ok','pp-no'));const m=layer.querySelector('.pp-mark');if(m)m.remove();}
 function onMove(ev){if(!drag)return;
-  if(!drag.on){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<5)return;drag.on=true;hideTip();drag.g=el('div','pp-ghost');drag.g.appendChild(drag.ghost());document.body.appendChild(drag.g);drag.node&&drag.node.classList.add('pp-dragging');}
+  if(!drag.on){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<drag.slack)return;drag.on=true;hideTip();drag.g=el('div','pp-ghost');drag.g.appendChild(drag.ghost());document.body.appendChild(drag.g);drag.node&&drag.node.classList.add('pp-dragging');}
   drag.g.style.left=(ev.clientX-drag.gx)+'px';drag.g.style.top=(ev.clientY-drag.gy)+'px';
   clearMarks();const t=document.elementFromPoint(ev.clientX,ev.clientY);if(!t||!drag.it)return;
   const s=t.closest('[data-slot]'),g=t.closest('[data-grid="inv"]');
   if(s)s.classList.add(slotOf(drag.it)===s.dataset.slot?'pp-ok':'pp-no');
   else if(g){const c=gridCell(g,ev.clientX,ev.clientY),m=el('div','pp-mark '+(O.fits(P().inv,GW,GH,drag.it,c[0],c[1])?'pp-mok':'pp-mno'));
     m.style.cssText='left:'+c[0]*CELL+'px;top:'+c[1]*CELL+'px;width:'+drag.w+'px;height:'+drag.h+'px';g.appendChild(m);}}
-function onUp(ev){if(!drag)return;const d=drag;if(!d.on){drag=null;return;}
+function onUp(ev){if(!drag)return;const d=drag;if(!d.on){drag=null;if(d.it)select(d.it);return;}
   const t=document.elementFromPoint(ev.clientX,ev.clientY);
   let cell=null;const g=t&&t.closest('[data-grid="inv"]');if(g)cell=gridCell(g,ev.clientX,ev.clientY);
   endDrag();
@@ -137,12 +195,13 @@ function render(){if(!layer||!cur)return;
   if(P()&&!SS.replica)recalc();
   if(SIDE[cur]&&!O.side()){UI.openPanel(null);return;}
   ({inventory:drawInv,character:drawChar,skills:drawSkills,journal:drawJournal,map:drawMap,settings:drawSettings,container:()=>{drawSide();drawInv();},trade:()=>{drawSide();drawInv();},give:()=>{drawSide();drawInv();}})[cur]();
+  layer.classList.remove('pp-wrap');if(cur==='inventory'||SIDE[cur])placeCard();
   layer.querySelectorAll('[data-scroll]').forEach(e=>{if(keep[e.dataset.scroll])e.scrollTop=keep[e.dataset.scroll];});}
 function refresh(){hudUp();if(!cur||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(drag&&drag.on)return;render();});}
 UI.openPanel=function(name){ensure();endDrag();hideTip();
   if(name===cur&&!SIDE[name])name=null;
   if(name&&!/^(inventory|character|skills|journal|map|settings|container|trade|give)$/.test(name))return;
-  const was=cur;cur=name||null;UI.panelOpen=cur;
+  const was=cur;cur=name||null;if(cur!==was)sel=null;UI.panelOpen=cur;
   if(SIDE[was]&&cur!==was&&P()&&!SIDE[cur])run('closeSide');
   if(cur){sfx('panel');render();}else{layer.innerHTML='';if(was)sfx('click');hudUp();}
 };
@@ -173,13 +232,13 @@ function drawInv(){const p=P(),b=frame('Inventory','pp-inv');const doll=el('div'
   f.appendChild(btn('Sort',()=>{run('sort');refresh();}));
   right.appendChild(f);b.append(doll,right);}
 function drawGive(sd){const b=frame('Give to '+(sd.o.name||''),'pp-side pp-give'),g=grid('give',GW,GH);sd.list.forEach(it=>{if(it.x!=null)g.appendChild(itemEl({t:'theirs'},it,it.x*CELL,it.y*CELL));});b.appendChild(g);
-  const f=el('div','pp-foot');f.appendChild(el('span','pp-dim','Right-click something of yours, or drag it here. It has to fit in this pack.'));b.appendChild(f);}
+  const f=el('div','pp-foot');f.appendChild(el('span','pp-dim','Select something of yours and choose Hand over, or drag it here. It has to fit in this pack.'));b.appendChild(f);}
 function drawSide(){const sd=O.side(),shop=sd.t==='shop',list=sd.list;if(sd.t==='give')return drawGive(sd);
   const b=frame(sideName(),'pp-side');
   const L=layout(list),wrap=el('div','pp-scroll');wrap.dataset.scroll='side';const g=grid(shop?'shop':'cont',CW,L.H);
   L.placed.forEach(o=>g.appendChild(itemEl({t:shop?'shop':'cont'},o.it,o.x*CELL,o.y*CELL)));wrap.appendChild(g);b.appendChild(wrap);
   const f=el('div','pp-foot');
-  if(shop)f.appendChild(el('span','pp-dim','Drag across to buy or sell'));
+  if(shop)f.appendChild(el('span','pp-dim','Select an item to buy or sell it, or drag it across'));
   else{f.appendChild(btn('Take all',()=>{run('takeAll');refresh();}));if(!list.length)f.appendChild(el('span','pp-dim','Empty'));}
   b.appendChild(f);}
 
