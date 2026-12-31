@@ -36,7 +36,7 @@ PT.tidyHero=(o,classId)=>{ const pid=PT.isPid(o.pid)?o.pid:undefined; if(!o.base
   for(const k of SS.srd.ATTRS) attrs[k]=SS.clamp(Math.round(+o.base[k])||10,3,18)+(sp.attrs[k]||0);
   const can=PT.firstSkills(C), skills=[...new Set([].concat(o.skills||[]))].filter(s=>can.includes(s)).slice(0,3), l=o.look||{};
   return {owner:o.owner,pid,species:sp.id,attrs,skills:skills.length?skills:C.skills.slice(),look:PT.tidyLook(l,sp.id,l.beard)}; };
-PT.tidyLook=(l,race,beard)=>({race:race==='baseline'?undefined:race,skin:hex(l.skin,'#c49a76'),hair:hex(l.hair,'#5b3d25'),shirt:hex(l.shirt,'#6b5c44'),pants:'#4a4034',long:l.long?1:0,bun:l.bun?1:0,bald:l.bald?1:0,beard:+beard>0?true:undefined,beardLen:SS.clamp(Math.round(+beard)||0,0,9),visor:l.visor?hex(l.visor,'#4fe0ff'):undefined,arm:l.arm?1:0});
+PT.tidyLook=(l,race,beard)=>({race:race==='baseline'?undefined:race,skin:hex(l.skin,'#c49a76'),hair:hex(l.hair,'#5b3d25'),shirt:hex(l.shirt,'#6b5c44'),pants:'#4a4034',long:l.long?1:0,bun:l.bun?1:0,bald:l.bald?1:0,curly:l.curly?1:0,fem:l.fem?1:0,beard:!l.fem&&+beard>0?true:undefined,beardLen:l.fem?0:SS.clamp(Math.round(+beard)||0,0,9),visor:l.visor?hex(l.visor,'#4fe0ff'):undefined,arm:l.arm?1:0});
 // first skills a class can start with: tier one, not passive, and usable with what the class carries
 PT.firstSkills=C=>{ const main=(SS.DATA.items[(C.equip||{}).main]||{}).wclass, shield=!!(C.equip||{}).off; return Object.values(SS.DATA.skills).filter(s=>C.trees.includes(s.tree)&&(s.tier||1)===1&&!s.passive&&(!s.weapon||[].concat(s.weapon).includes(main))&&(s.tree!=='shields'||shield)).map(s=>s.id); };
 /* heroes saved before the six abilities (agi, per, vit, wil), and orcs, who are no longer among the peoples */

@@ -107,10 +107,10 @@ function actions(src,it){const d=def(it),L=[],a=(t,f,c)=>L.push([t,f,c]),wear=sl
   if(src.t==='equip'){a('Take off',()=>go('unequip',src,it));return L;}
   if(wear)put();else if(read)a('Read',()=>{selLetter=it.id;invTab='letters';UI.openPanel('journal');},'pp-main');
   else if(d.type==='consumable'||d.use){a('Use',()=>go('use',src,it),'pp-main');
-    const hb=P().hotbar||[],i=hb.findIndex(x=>!x);if(i>=0&&d.type==='consumable'&&!hb.some(x=>x&&x.item===it.id))a('Put on bar',()=>{run('hotbar',i,{item:it.id});hudUp();refresh();});}
+    const hb=P().hotbar||[],i=hb.findIndex(x=>!x);if(i>=0&&d.type==='consumable'&&!hb.some(x=>x&&x.item===it.id))a(UI.phone&&UI.phone()?'Fight button':'Put on bar',()=>{run('hotbar',i,{item:it.id});hudUp();refresh();});}
   if(cur==='inventory')a('Drop',()=>go('toGround',src,it));
   return L;}
-function drawCard(){if(!layer)return;const c=layer.querySelector('.pp-card');if(!c)return;const f=locate(sel);if(!f)sel=null;
+function drawCard(){if(!layer)return;const c=layer.querySelector('.pp-card');if(!c)return;const f=locate(sel);if(!f)sel=null;else c.classList.toggle('pp-fromworn',f.src.t==='equip'||!!SIDE[cur]&&f.src.t!=='inv');
   layer.querySelectorAll('.pp-item').forEach(e=>e.classList.toggle('pp-picked',!!sel&&e.dataset.uid===String(sel)));
   c.innerHTML='';c.classList.toggle('pp-empty',!f);
   if(!f){c.appendChild(el('div','pp-dim','Select an item to see its card.'));return;}
@@ -120,6 +120,7 @@ function drawCard(){if(!layer)return;const c=layer.querySelector('.pp-card');if(
   const pr=src.t==='shop'?'Costs '+O.unit(it,true)+' creds':cur==='trade'&&mine(src)?(O.wants(it)?'Sells for '+O.unit(it,false)*(it.qty||1)+' creds':'This merchant does not want it'):'Worth '+(d.price||0)+' creds';
   const scr=el('div','pp-cardscroll');scr.append(top,el('div','pp-cardtext',(d.desc?'<div class="pp-tdesc">'+esc(d.desc)+'</div>':'')+'<div class="pp-tgold">'+(src.t==='equip'?'Equipped. ':'')+pr+'</div>'));
   if(src.t!=='equip'&&src.t!=='theirs'){const h=compare(it);if(h)scr.appendChild(el('div','',h));}
+  if(c.classList.contains('pp-slide')&&scr.children.length>2){const inf=top.lastChild,rest=el('div','pp-cardrest');while(inf.children.length>2)rest.appendChild(inf.children[2]);scr.insertBefore(scr.lastChild,scr.children[1]);scr.insertBefore(rest,scr.children[2]);} // on a phone, better and worse come first
   const ac=el('div','pp-cardacts');actions(src,it).forEach(([t,fn,cl])=>ac.appendChild(btn(t,fn,cl)));
   c.append(x,scr,ac);}
 /* beside the panels when there is room, under them when there is not, and over them on a small screen */
@@ -194,8 +195,8 @@ function render(){if(!layer||!cur)return;
   if(!P()&&cur!=='settings'){UI.openPanel(null);return;}
   if(P()&&!SS.replica)recalc();
   if(SIDE[cur]&&!O.side()){UI.openPanel(null);return;}
-  ({inventory:drawInv,character:drawChar,skills:drawSkills,journal:drawJournal,map:drawMap,settings:drawSettings,container:()=>{drawSide();drawInv();},trade:()=>{drawSide();drawInv();},give:()=>{drawSide();drawInv();}})[cur]();
-  layer.classList.remove('pp-wrap');if(cur==='inventory'||SIDE[cur])placeCard();
+  const small=!!(UI.phone&&UI.phone());layer.classList.toggle('pp-phone',small);if(small&&(cur==='inventory'||SIDE[cur]))drawBag();else ({inventory:drawInv,character:drawChar,skills:drawSkills,journal:drawJournal,map:drawMap,settings:drawSettings,container:()=>{drawSide();drawInv();},trade:()=>{drawSide();drawInv();},give:()=>{drawSide();drawInv();}})[cur]();
+  layer.classList.remove('pp-wrap');if(small)layer.dataset.at=cur;if(!small&&(cur==='inventory'||SIDE[cur]))placeCard();
   layer.querySelectorAll('[data-scroll]').forEach(e=>{if(keep[e.dataset.scroll])e.scrollTop=keep[e.dataset.scroll];});}
 function refresh(){hudUp();if(!cur||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(drag&&drag.on)return;render();});}
 UI.openPanel=function(name){ensure();endDrag();hideTip();
@@ -242,6 +243,22 @@ function drawSide(){const sd=O.side(),shop=sd.t==='shop',list=sd.list;if(sd.t===
   else{f.appendChild(btn('Take all',()=>{run('takeAll');refresh();}));if(!list.length)f.appendChild(el('span','pp-dim','Empty'));}
   b.appendChild(f);}
 
+/* ---------- on a phone: plain lists that fill the screen; tap a thing and its card slides up ---------- */
+function cell(src,it){const d=def(it),e=el('button','pp-item pp-cell pp-r-'+(d.rarity||'common')),k=Math.min(42/((d.w||1)*CELL),42/((d.h||1)*CELL),1);e.type='button';e.dataset.uid=it.uid;e.setAttribute('aria-label',d.name||it.id);e.appendChild(art('itemIcon',it.id,(d.w||1)*CELL*k,(d.h||1)*CELL*k));
+  if((it.qty||1)>1)e.appendChild(el('span','pp-qty',it.qty));if(d.dur&&it.dur!=null&&it.dur<d.dur*.35)e.classList.add('pp-worn');if(src.t==='shop'&&O.unit(it,true)>(P().gold||0))e.classList.add('pp-poor');e.onclick=()=>select(it);return e;}
+function cells(title,src,list,key,extra){const s=el('section','pp-sec'),h=el('div','pp-sech','<b>'+esc(title)+'</b>');if(extra)h.append(...[].concat(extra));const g=el('div','pp-cells');g.dataset.scroll=key;list.forEach(it=>g.appendChild(cell(src,it)));if(!list.length)g.appendChild(el('span','pp-dim','Nothing here'));s.append(h,g);return s;}
+function drawBag(){const p=P(),sd=SIDE[cur]&&O.side(),b=frame(sd?sd.t==='give'?'Give to '+(sd.o.name||''):sideName():'Bag','pp-bag'+(sd?' pp-duo':''));
+  if(sd){const t={shop:'shop',give:'theirs'}[sd.t]||'cont';b.appendChild(cells(sd.t==='give'?'Their bag':sd.t==='shop'?'For sale':'Inside',{t},sd.list,'side',t==='cont'&&sd.list.length?btn('Take all',()=>{run('takeAll');refresh();}):null));}
+  else{const w=el('section','pp-sec pp-wornsec'),g=el('div','pp-wornrow');SLOTS.map(s=>s[0]).sort((a,c)=>ORDER.indexOf(a)-ORDER.indexOf(c)).forEach(s=>{const it=p.equip&&p.equip[s],m=p.equip&&p.equip.main;if(it)g.appendChild(cell({t:'equip',slot:s},it));else if(s==='off'&&m&&def(m).twoHand){const c=cell({t:'equip',slot:'main'},m);c.classList.add('pp-dragging');g.appendChild(c);}else g.appendChild(el('div','pp-cell pp-none',{main:'Main hand',off:'Off hand'}[s]||cap(s)));});
+    w.append(el('div','pp-sech','<b>Worn</b><span class="pp-dim">Protection '+Math.round((p.stats||{}).prot||0)+'</span>'),g);b.appendChild(w);}
+  if(p.inv.some(i=>i.x==null||i.x<0))run('tidy');const used=p.inv.reduce((n,i)=>n+(def(i).w||1)*(def(i).h||1),0);
+  const right=el('div','pp-mine');right.appendChild(cells('Your bag',{t:'inv'},p.inv.slice().sort((a,c)=>(a.y-c.y)||(a.x-c.x)),'inv',[el('span','pp-dim',used+' of '+GW*GH+' spaces'),btn('Sort',()=>{run('sort');refresh();}),el('span','pp-gold','<i></i>'+(p.gold||0))]));
+  const gr=O.ground();if(!sd&&gr.length)right.appendChild(cells('On the ground',{t:'ground'},gr.map(o=>o.it),'ground'));b.appendChild(right);
+  layer.appendChild(el('div','panel pp-panel pp-card pp-slide'));drawCard();}
+const ORDER=['head','chest','main','off','feet','back','hands','waist','ring','amulet'];
+UI.redraw=()=>{if(cur&&!(drag&&drag.on))render();};
+if(typeof document!=='undefined')addEventListener('resize',()=>{if(cur&&cur!=='settings')refresh();});
+
 /* ---------- character ---------- */
 const ATTR=SS.srd.ATTRS.map(k=>[k].concat(SS.srd.NAMES[k]));
 const GROUPS=[['Offence',['dmgMul','accuracy','crit','critMul','fumble','armorPen','counter','bleedChance','stunChance']],['Defence',['prot','dodge','block','blockPower','bleedRes','stunRes','moveRes','painRes']],['Utility',['magicPower','hpRegen','enRegen','vision','stealth']],['Resistances',['resist_slash','resist_pierce','resist_blunt','resist_fire','resist_shock','resist_poison','resist_arcane','resist_unholy']]];
@@ -285,10 +302,10 @@ function drawSkills(){const p=P(),b=frame('Skills','pp-skills'),ts=treesOf();if(
   if(!ts.some(t=>t.id===selTree)){const f=ts.find(t=>t.skills.some(s=>p.skills.includes(s.id)));selTree=(f||ts[0]).id;}
   const tabs=el('div','pp-tabs');tabs.dataset.scroll='tabs';ts.forEach(t=>{const n=t.skills.filter(s=>p.skills.includes(s.id)).length;tabs.appendChild(btn(esc(t.name)+'<small>'+n+'/'+t.skills.length+'</small>',()=>{selTree=t.id;selSkill=null;render();},'pp-tab'+(t.id===selTree?' pp-sel':'')));});
   const T=ts.find(t=>t.id===selTree),main=el('div','pp-treewrap');main.appendChild(el('div','pp-treehead','<b>'+esc(T.name)+'</b><span class="'+(p.skillPts>0?'pp-up':'pp-dim')+'">Skill points: '+(p.skillPts||0)+'</span>'));
-  const W=420,H=270,tree=el('div','pp-tree');const pos={},tiers=[...new Set(T.skills.map(s=>s.tier||1))].sort();
+  const W=UI.phone&&UI.phone()?Math.min(420,innerWidth-(innerWidth>innerHeight?210:28)):420,H=270,tree=el('div','pp-tree');const pos={},tiers=[...new Set(T.skills.map(s=>s.tier||1))].sort();
   tiers.forEach((t,i)=>{const r=T.skills.filter(s=>(s.tier||1)===t);r.forEach((s,j)=>pos[s.id]=[W*(j+1)/(r.length+1),45+i*88]);});
   let sv='<svg width="'+W+'" height="'+H+'">';T.skills.forEach(s=>(s.req||[]).forEach(q=>{if(pos[q]){const a=pos[q],c=pos[s.id],m=(a[1]+c[1])/2;sv+='<path d="M'+a[0]+' '+a[1]+' V'+m+' H'+c[0]+' V'+c[1]+'" class="'+(p.skills.includes(q)?'pp-lit':'')+'"/>';}}));
-  tree.innerHTML=sv+'</svg>';
+  tree.style.width=W+'px';tree.innerHTML=sv+'</svg>';
   T.skills.forEach(s=>{const has=p.skills.includes(s.id);let can=false;try{can=!has&&SS.skills.canLearn(s.id);if(can&&typeof can==='object')can=can.ok;}catch(e){}
     const n=el('div','slot pp-node'+(has?' pp-has':can?' pp-can':' pp-lock')+(s.passive?' pp-passive':'')+(selSkill===s.id?' pp-sel':''));n.style.left=pos[s.id][0]-24+'px';n.style.top=pos[s.id][1]-24+'px';n.appendChild(art('skillIcon',s.icon&&s.icon!==s.id?s.icon:s.id,44,44));
     tipOn(n,()=>skillTip(s));n.onclick=()=>{selSkill=s.id;sfx('click');render();};
@@ -298,11 +315,11 @@ function drawSkills(){const p=P(),b=frame('Skills','pp-skills'),ts=treesOf();if(
   const info=el('div','pp-info'),k=selSkill&&SS.DATA.skills[selSkill];
   if(k){info.innerHTML=skillTip(k);if(!p.skills.includes(k.id)){let ok=false;try{ok=SS.skills.canLearn(k.id);if(ok&&typeof ok==='object')ok=ok.ok;}catch(e){}
       const l=btn('Learn',()=>{run('learn',k.id);refresh();});l.disabled=!ok;info.appendChild(l);}
-    else if(!k.passive)info.appendChild(el('div','pp-dim','Drag to the hotbar, or click a slot below.'));}
+    else if(!k.passive)info.appendChild(el('div','pp-dim',UI.phone&&UI.phone()?'Tap a place below to make it a fight button. Tap it again to take it off.':'Drag to the hotbar, or click a slot below.'));}
   else info.appendChild(el('div','pp-dim',esc(T.desc)||'Select a skill to see what it does.'));
   main.appendChild(info);
   const hb=el('div','pp-hot');for(let i=0;i<10;i++){const h=p.hotbar&&p.hotbar[i],c=el('div','slot pp-hslot');c.dataset.hotbar=i;if(h)c.appendChild(typeof h==='string'?art('skillIcon',h,32,32):art('itemIcon',h.item,32,32));c.appendChild(el('i','',(i+1)%10));
-    c.onclick=()=>{if(selSkill&&p.skills.includes(selSkill)&&!SS.DATA.skills[selSkill].passive){assign(i,selSkill);render();}};
+    c.onclick=()=>{if(selSkill&&p.skills.includes(selSkill)&&!SS.DATA.skills[selSkill].passive){assign(i,h===selSkill?null:selSkill);render();}};
     c.oncontextmenu=e=>{e.preventDefault();run('hotbar',i,null);hudUp();refresh();};hb.appendChild(c);}
   main.appendChild(hb);b.append(tabs,main);}
 
@@ -324,7 +341,7 @@ function drawJournal(){const p=P(),G=SS.G,b=frame('Journal','pp-journal'),tab=in
 
 /* ---------- area map ---------- */
 const TC={grass:'#4c5a35',forest:'#37432a',dirt:'#5b4936',road:'#7a6547',mud:'#4a3c2c',ash:'#57534e',stone:'#565a63',tiles:'#62666f',wood:'#6d5236',cave:'#4d4a48',rubble:'#5a554f',carpet:'#6b3434',shallow:'#466a78',bridge:'#7b5d3c',water:'#2c4c60',void:'#0b0a0c',chasm:'#0b0a0c'};
-function drawMap(){const G=SS.G,m=G.map,p=P(),b=frame(m.name||'Map','pp-map');const S=Math.max(4,Math.floor(Math.min((innerWidth-120)/m.w,(innerHeight-260)/m.h,10)));
+function drawMap(){const G=SS.G,m=G.map,p=P(),b=frame(m.name||'Map','pp-map');const S=UI.phone&&UI.phone()?Math.max(3,Math.floor(Math.min((innerWidth-24)/m.w,(innerHeight-100)/m.h,10))):Math.max(4,Math.floor(Math.min((innerWidth-120)/m.w,(innerHeight-260)/m.h,10)));
   const c=el('canvas','pp-px');c.width=m.w*S;c.height=m.h*S;const x=c.getContext('2d');x.fillStyle='#0d0b0e';x.fillRect(0,0,c.width,c.height);const seen=(X,Y)=>m.seen[Y*m.w+X];
   for(let Y=0;Y<m.h;Y++)for(let X=0;X<m.w;X++)if(seen(X,Y)){const t=m.t[Y*m.w+X];x.fillStyle=TC[t]||(/^w_/.test(t)?'#24212a':'#444');x.fillRect(X*S,Y*S,S,S);}
   (m.props||[]).forEach(o=>{if(!seen(o.x,o.y))return;x.fillStyle=/tree|bush/.test(o.id)?'#29351f':(SS.PROPS[o.id]||{}).container?'#c09a4a':(SS.PROPS[o.id]||{}).block?'#332c28':null;if(x.fillStyle&&(/tree|bush/.test(o.id)||(SS.PROPS[o.id]||{}).block||(SS.PROPS[o.id]||{}).container))x.fillRect(o.x*S+1,o.y*S+1,S-2,S-2);});

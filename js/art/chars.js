@@ -78,7 +78,7 @@ function weapon(p,id,x,y,atk,s){const w=W[id];if(!w||w[0]==='none')return;const 
 const RC={human:{},tuned:{tw:-1},deepborn:{leg:-4,tw:2,s:.95,ears:'n'},roofkin:{leg:-3,tw:-1,s:.82,ears:'n'},synth:{},child:{leg:-4,tw:-2,s:.74,ears:'n'},big:{tw:3,leg:0,s:1.25,ears:'n'}};
 A.humanoid=function(L,eq,frame){
   const R=Object.assign({},RC[L.race||'human'],L.build||{}),s=(R.s||1),W0=Math.round(52*s)+(frame===2?44:frame===3?20:6)&~1,H0=Math.round(56*s)+8,p=new Px(W0,H0),cx=W0/2,base=H0-4;
-  const atk=frame===2,br=frame===1?1:0,ln=atk?2:0,leg=(11+(R.leg||0))*s,tw=(6+(R.tw||0)*.6)*s;
+  const atk=frame===2,br=frame===1?1:0,ln=atk?2:0,leg=(11+(R.leg||0))*s,tw=(6+(R.tw||0)*.6-(L.fem?.9:0))*s;
   const hip=base-leg,sh=hip-12*s+br,hy=sh-6*s,hcx=cx+1+ln,hr=7.6*(L.head||(L.race==='child'?1.14:1))*(s>1?s*.88:s>.9?1:.93);
   const skin=L.skin||'#c39a78',sk=ramp(skin),bone=L.bone;
   const ch=eq.chest&&CH[eq.chest]||(eq.chest?CH.street_jacket:null),kind=ch?ch[0]:'cloth',cc=(L.tint&&L.tint.chest)||(ch?ch[1]:L.bare?skin:L.shirt||'#77684f'),tr=(L.tint&&L.tint.trim)||(ch?ch[2]:'#40301f');
@@ -100,7 +100,7 @@ A.humanoid=function(L,eq,frame){
   // torso
   p.part(()=>{
     if(bone){p.line(bx,sh+1,bx,hip,skin,2);for(let i=0;i<4;i++)p.line(bx-tw+2+(i>2?2:0),sh+2+i*2.4*s,bx+tw-2-(i>2?2:0),sh+2+i*2.4*s,skin,1);p.line(bx-3,hip,bx+3,hip,skin,2);if(!ch&&!L.rags)return;if(!ch){p.line(bx-4,hip+1,bx+4,hip+1,'#4a4032',3);return;}}
-    p.poly([[bx-tw+1.5,sh],[bx+tw-1.5,sh],[bx+tw,sh+3*s],[bx+tw-1+(R.tw>1?1:0),hip+1],[bx-tw+1-(R.tw>1?1:0),hip+1],[bx-tw,sh+3*s]],cc);
+    p.poly([[bx-tw+1.5,sh],[bx+tw-1.5,sh],[bx+tw,sh+3*s],...(L.fem?[[bx+tw-2*s,hip-4*s]]:[]),[bx+tw-(L.fem?0:1)+(R.tw>1?1:0),hip+1],[bx-tw+(L.fem?0:1)-(R.tw>1?1:0),hip+1],...(L.fem?[[bx-tw+2*s,hip-4*s]]:[]),[bx-tw,sh+3*s]],cc);
     if(robe)p.poly([[bx-tw+1,hip-2],[bx+tw-1,hip-2],[bx+tw+2.5*s,base-2],[bx-tw-2.5*s,base-2]],cc);
   });
   const x0=bx-tw,yy=sh,ww=tw*2+1,hh=hip-sh+1;
@@ -123,14 +123,14 @@ A.humanoid=function(L,eq,frame){
   // head
   const hd=eq.head?HD[eq.head]||HD.soft_cap:null,hk=hd&&hd[0],hc=hd&&((L.tint&&L.tint.head)||hd[1]);
   const hair=L.hair,H=hair&&ramp(hair);
-  if(hair&&L.long)p.part(()=>{p.ell(hcx-5.5,hy+3.5,hr*.55,hr*1.05,hair);});
+  if(hair&&L.long)p.part(()=>{p.ell(hcx-5.5,hy+3.5,hr*.55,hr*1.05,hair);if(L.fem)p.ell(hcx-5.5,hy+8*s,hr*.5,hr*.95,hair);});
   const ear=R.ears;
   p.part(()=>{p.ell(hcx,hy,hr,hr*.95,skin);if(L.jaw)p.ell(hcx+2,hy+hr*.6,hr*.7,hr*.5,skin);});
   // face
   const ex=hcx+1,ey=Math.round(hy+1);
   if(bone){for(const e of [ex-1,ex+4]){p.set(e,ey,OUT);p.set(e+1,ey,OUT);p.set(e,ey+1,OUT);p.set(e+1,ey+1,OUT);p.set(e,ey,L.eye||0x2a1a14);}p.set(ex+2.6,ey+3,OUT);for(let i=-1;i<6;i+=2)p.set(ex+i,ey+5,OUT);p.line(ex-2,ey+4,ex+5,ey+4,mul(skin,.7));}
   else{const e2=Math.round(3+hr*.18);for(const e of [ex-1,ex-1+e2]){p.set(e,ey,OUT);p.set(e,ey+1,OUT);p.set(e+1,ey,L.eye||0xd8d4c8);p.set(e+1,ey+1,L.eye?OUT:0x4a3a30);p.set(e,ey-2,L.hair?mul(L.hair,.7):sk[0]);p.set(e+1,ey-2,L.hair?mul(L.hair,.7):sk[0]);}
-    p.set(ex+2,ey+2,sk[0]);p.set(ex+2,ey+1,sk[2]);p.line(ex,ey+4,ex+3,ey+4,mul(skin,.5));
+    p.set(ex+2,ey+2,sk[0]);p.set(ex+2,ey+1,sk[2]);p.line(ex+(L.fem?.6:0),ey+4,ex+(L.fem?2.4:3),ey+4,L.fem?'#b8485e':mul(skin,.5));if(L.fem){p.set(ex-2,ey-1,OUT);p.set(ex-1,ey-1,OUT);p.set(ex-1+e2,ey-1,OUT);p.set(ex+e2,ey-1,OUT);p.set(ex+1+e2,ey-1,OUT);}
     if(L.fangs){p.ell(ex+3,ey+2,1.5,1.2,sk);p.set(ex,ey+5,0xe8e0c4);p.set(ex+4,ey+5,0xe8e0c4);p.set(ex,ey+4,0xe8e0c4);}
     if(!ear)p.part(()=>p.ell(hcx-hr*.55,hy+1.5,1.2,1.6,skin),1);
     if(L.wound){p.line(hcx-4,hy-4,hcx-1,hy-1,'#6b1f1a',2);p.set(ex+4,ey+4,'#5a1512');}
@@ -176,7 +176,7 @@ function look(id){if(N[id])return N[id];let h=7;for(const c of String(id))h=(h*3
 const cache=new Map();
 const SL=['main','off','head','chest','hands','feet','back','waist','amulet'];
 // a player's own look replaces the class's completely
-const own=l=>Object.assign({race:undefined,beard:undefined,beardLen:0,long:0,bun:0,bald:0},l);
+const own=l=>Object.assign({race:undefined,beard:undefined,beardLen:0,long:0,bun:0,bald:0,curly:0,fem:0},l);
 A.actor=function(actor,frame){frame=frame|0;if(actor.dead)frame=3;const id=actor.sprite||actor.id||actor.classId||'vanguard',eq={},ks=[];
   const pl=actor.kind==='player',m=!pl&&(A.mon[id]||(!N[id]&&A.mon[actor.id])),L=m?null:Object.assign({},look(pl?(N[id]?id:actor.classId||'vanguard'):id),pl&&actor.look?own(actor.look):null);
   if(L&&L.gear&&!pl)Object.assign(eq,L.gear);

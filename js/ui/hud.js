@@ -3,6 +3,12 @@ const SS=window.SS; const ui=SS.ui=SS.ui||{}; const hud=ui.hud={};
 const $=(t,c,h)=>{const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e;};
 const root=()=>document.getElementById('ui')||document.body;
 const esc=ui.esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* a phone is a touch screen with a short side; tablets and computers keep the bar. ?phone in the address forces it, for testing */
+const small=()=>/[?&]phone\b/.test(location.search)?Math.min(innerWidth,innerHeight)<600:matchMedia('(pointer: coarse)').matches&&(innerWidth<600||Math.min(screen.width,screen.height)<600);
+ui.phone=()=>typeof document!=='undefined'&&document.documentElement.classList.contains('phone');
+if(typeof document!=='undefined'&&typeof matchMedia!=='undefined'){ const see=()=>document.documentElement.classList.toggle('phone',small()); see(); addEventListener('resize',see); }
+// head and shoulders of a hero drawn from their own look
+ui.headOf=(c,h)=>{ const k=document.createElement('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data; let top=0; find:for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++)if(d[(j*c.width+i)*4+3]>200){top=j;break find;} k.width=k.height=24; k.className='px'; k.getContext('2d').drawImage(c,Math.round(c.width/2)-11,Math.max(0,top-2),24,24,0,0,24,24); return k; };
 /* cached art canvases can only live in one parent, so clone them */
 ui.cv=function(src,w,h){ const c=$('canvas','px'); if(!src){c.width=c.height=1;return c;}
   c.width=src.width;c.height=src.height; c.getContext('2d').drawImage(src,0,0); if(w)c.style.width=w+'px'; if(h)c.style.height=h+'px'; return c; };
@@ -71,8 +77,10 @@ hud.init=function(r){ R=$('div'); R.id='hud'; (r||root()).appendChild(R); last={
       if(typeof v==='string')return ui.skillTip(v)+f; const d=SS.DATA.items[v.item]||{}; return '<h4>'+esc(d.name||v.item)+'</h4>'+(d.desc||'')+'<div class="dimtxt">'+(worn(v.item)?'Equipped':'Carried: '+count(v.item))+'</div>'+f; }); }
   E.xp=$('div','xpbar hit','<i></i>'); m.appendChild(E.xp); ui.tip(E.xp,()=>{const p=SS.G&&SS.G.player;return p?'<b>Level '+p.level+'</b><br>Experience '+Math.floor(p.xp)+' / '+xpn(p):'';});
   if(hud._t)clearInterval(hud._t); hud._t=setInterval(()=>{ if(SS.G)hud.update(); },120); hud.update(); };
-const brief=t=>{ t=String(t||'').replace(/<[^>]+>/g,''); const S=t.split(/(?<=[.!?])\s+/); let o=S[S.length-1]; if(o.length<18&&S.length>1)o=S[S.length-2]+' '+o; return o.length>95?o.slice(0,92).replace(/\s+\S*$/,'')+'...':o; };
+const brief=t=>{ t=String(t||'').replace(/<[^>]+>/g,''); const S=t.split(/(?<=[.!?])\s+/); let o=S[S.length-1]; if(o.length<18&&S.length>1)o=S[S.length-2]+' '+o; return o.length>110?o.slice(0,107).replace(/\s+\S*$/,'').replace(/[.,;:]+$/,'')+'...':o; };
+const MAIN=/^(relay9|saints|orison|nighttrain|maker|daybreak)$/;
 const worn=id=>Object.values(SS.G.player.equip||{}).some(i=>i&&i.id===id);
+hud.brief=brief; hud.worn=worn; hud.count=id=>count(id);
 const xpn=p=>{try{return Math.round(SS.combat.xpNext(p.level));}catch(e){return 100;}};
 function drop(i,s){ if(!SS.G)return; let o=null; try{o=JSON.parse(s);}catch(e){ const m=/^(skill|item):(.+)$/.exec(s); o=m?{[m[1]]:m[2]}:{id:s}; }
   if(!o||typeof o!=='object')return;
@@ -110,27 +118,28 @@ hud.update=function(){ if(!R||!R.isConnected)return; const G=SS.G; set('on',!!G,
       if(n!=='')s.appendChild($('span','c',n)); if(cd>0)s.appendChild($('span','cd',cd)); }); }
   let fx=[]; try{fx=SS.survival.effects()||[];}catch(e){}
   set('fx',fx.map(f=>f.id+f.turns+f.kind+f.name).join(),()=>{ E.status.innerHTML=''; ui.tooltip.hide(); for(const f of fx){ const d=$('div','stat '+(f.kind||'')); const c=art('statusIcon',f.id); if(c)d.appendChild(ui.cv(c)); if(f.turns>0&&f.turns<999)d.appendChild($('em','',f.turns)); ui.tip(d,'<h4 class="'+(f.kind||'')+'">'+esc(f.name)+'</h4>'+(f.desc||'')+(f.turns>0&&f.turns<999?'<div class="dimtxt">'+f.turns+' turns left</div>':'')); E.status.appendChild(d);} });
-  let qs=[]; try{qs=SS.quest.active()||[];}catch(e){}
-  set('q',qs.map(q=>q.id+q.text).join('|'),()=>{E.quests.innerHTML=qs.slice().reverse().sort((a,b)=>/^(relay9|saints|orison|nighttrain|maker|daybreak)$/.test(b.id)-/^(relay9|saints|orison|nighttrain|maker|daybreak)$/.test(a.id)).slice(0,3).map(q=>'<div class="q"><b>'+esc(q.name)+'</b><span>'+brief(q.text)+'</span></div>').join('')+(qs.length>3?'<div class="dimtxt" style="font-size:12px">'+(qs.length-3)+' more in the journal</div>':'');});
+  let qs=[]; try{qs=SS.quest.active()||[];}catch(e){} hud.goal=qs.slice().reverse().sort((a,b)=>MAIN.test(b.id)-MAIN.test(a.id))[0]||null;
+  set('q',qs.map(q=>q.id+q.text).join('|'),()=>{E.quests.innerHTML=qs.slice().reverse().sort((a,b)=>MAIN.test(b.id)-MAIN.test(a.id)).slice(0,3).map(q=>'<div class="q"><b>'+esc(q.name)+'</b><span>'+brief(q.text)+'</span></div>').join('')+(qs.length>3?'<div class="dimtxt" style="font-size:12px">'+(qs.length-3)+' more in the journal</div>':'');});
   const L=G.log||[]; set('log',(p._ln||0)+'|'+L.length+'|'+JSON.stringify(L[L.length-1]||''),()=>{E.log.innerHTML=L.slice(-7).map((l,i,a)=>'<div'+(i<a.length-5?' class="old"':'')+'>'+(typeof l==='string'?l:l.html||l.text||'')+'</div>').join('');});
   const mn=Math.floor(G.minutes||0),h=Math.floor(mn/60)%24; set('clk',mn+(G.map?G.map.name:''),()=>{E.clock.innerHTML=esc(G.map&&G.map.name||'')+'<br><span class="dimtxt">Day '+(1+Math.floor(mn/1440))+', '+String(h).padStart(2,'0')+':'+String(mn%60).padStart(2,'0')+'</span>';});
   let foe=null; const hv=SS.render&&SS.render.hover; if(hv&&G.map&&!ui.modalOpen()){ try{ const a=SS.engine.actorAt(hv[0],hv[1]); if(a&&a!==p&&!a.dead&&SS.engine.visible(a.x,a.y))foe=a; }catch(e){} }
   set('foe',foe?[foe.uid,foe.hp,(foe.statuses||[]).map(s=>s.id+s.turns).join(),foe.ai&&foe.ai.state].join():'',()=>{ E.enemy.classList.toggle('hidden',!foe); if(!foe)return; const H=foe.faction==='hostile';
     E.enemy.innerHTML='<h4>'+esc(foe.name)+'</h4><div class="dimtxt">'+(H?'Level '+(foe.level||1)+(foe.ai&&foe.ai.state==='sleep'?', asleep':foe.ai&&foe.ai.state!=='alert'?', unaware':''):foe.kind==='player'?(foe.down?'Down. Click to help them up':'Level '+foe.level+' companion'):foe.faction==='ally'?'Ally':'Click to talk')+'</div>'+(H||foe.kind==='player'||foe.faction==='ally'?'<div class="bar hp"><i class="f" style="width:'+SS.clamp(foe.hp/foe.maxHp*100,0,100)+'%"></i><span>'+Math.max(0,Math.ceil(foe.hp))+' / '+Math.round(foe.maxHp)+'</span></div>':'')+((foe.statuses||[]).length?'<div class="sts">'+foe.statuses.map(s=>esc(s.id.replace(/_/g,' '))+(s.turns<999?' '+s.turns:'')).join(', ')+'</div>':''); });
-  const t=G.targeting; set('tg',t||'',()=>{E.target.classList.toggle('hidden',!t); if(t){const d=SS.DATA.skills[t]||{};E.target.innerHTML='<span class="sk">'+esc(d.name||t)+'</span>: choose a target. Right-click or Esc cancels.';}});
+  const t=G.targeting; set('tg',t||'',()=>{E.target.classList.toggle('hidden',!t); if(t){const d=SS.DATA.skills[t]||{};E.target.innerHTML='<span class="sk">'+esc(d.name||t)+'</span>: '+(ui.phone()?'tap an enemy, or the big button':'choose a target. Right-click or Esc cancels.');}});
   if(E.hint)hints(G,t);
   if(mini&&G.map)set('mini',[G.turn,p.x,p.y,G.mapId].join(),drawMini);
 };
 /* one-time control hints */
 const HINTS={move:'<b>Move:</b> click a tile, or use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>',attack:'<b>Attack:</b> click an enemy. Skills are on <kbd>1</kbd> to <kbd>0</kbd>, then click a target',inventory:'<b>Inventory:</b> press <kbd>I</kbd> to equip, eat and use what you carry',rest:'<b>Rest:</b> press <kbd>R</kbd> when no enemy is near to recover health and energy'};
 if(typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches) Object.assign(HINTS,{move:'<b>Move:</b> tap where you want to go. Tap a building to walk to its door. Pinch to zoom',attack:'<b>Attack:</b> tap an enemy. For a skill, tap it on the bar, then tap a target',inventory:'<b>Inventory:</b> tap the backpack to equip, eat and use what you carry',rest:'<b>Rest:</b> tap the tent when no enemy is near to recover health and energy'});
+const PHONE={move:'<b>Move:</b> tap where you want to go. Pinch to zoom',attack:'<b>Attack:</b> tap an enemy, or the big button. Skills are around it',inventory:'<b>Menu:</b> tap your hero. Your things are in the bag',rest:'<b>Rest:</b> tap your hero, then the tent, when no enemy is near'};
 let seen=null,steps=0,hint=null;
 function load(){ if(seen)return; try{seen=JSON.parse(localStorage.getItem('daylight_hints'))||{};}catch(e){seen={};} }
 function did(k){ load(); if(seen[k])return; seen[k]=1; try{localStorage.setItem('daylight_hints',JSON.stringify(seen));}catch(e){} }
 function hints(G,t){ load(); if(ui.panelOpen==='inventory')did('inventory'); if(G.resting)did('rest'); const p=G.player; let k=null;
   if(!ui.modalOpen()&&!t&&!G.over){ const foe=(G.map.actors||[]).some(a=>a.faction==='hostile'&&!a.dead&&SS.engine.visible(a.x,a.y));
     k=!seen.move?'move':foe?(!seen.attack?'attack':null):!seen.rest&&p.hp<p.maxHp*.75?'rest':!seen.inventory&&steps>6?'inventory':null; }
-  set('hint',k||'',()=>{ hint=k; E.hint.classList.toggle('hidden',!k); if(k){ E.hint.innerHTML=HINTS[k]+' '; const b=$('button','hx','Got it'); b.onclick=()=>{did(k);b.blur();hud.update();}; E.hint.appendChild(b); } }); }
+  set('hint',k||'',()=>{ hint=k; E.hint.classList.toggle('hidden',!k); if(k){ E.hint.innerHTML=(ui.phone()?PHONE:HINTS)[k]+' '; const b=$('button','hx','Got it'); b.onclick=()=>{did(k);b.blur();hud.update();}; E.hint.appendChild(b); } }); }
 if(SS.on){ SS.onView('move',e=>{ if(SS.G&&e.actor===SS.G.player){steps++;did('move');} }); SS.onView('attack',e=>{ if(SS.G&&e.att===SS.G.player)did('attack'); }); }
 function badge(b,k,n){ set(k,n,()=>{const o=b.querySelector('.badge'); if(o)o.remove(); if(n>0)b.appendChild($('span','badge',n));}); }
 if(SS.on){ SS.onView('levelup',()=>{ if(SS.G)ui.toast('<span class="gold">You reached level '+SS.G.player.level+'</span>'); }); }

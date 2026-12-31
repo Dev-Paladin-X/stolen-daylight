@@ -7,7 +7,8 @@ A turn-based cyberpunk role-playing game for one to four players. Nothing to ins
 It has been night in Veyra Low for sixty-one years. The Helion Concord owns a mirror in orbit and sells the sun by the hour. You are Halo Nine, their best incursion team. Tonight's orders are to clear a relay station of "insurgents" and leave nobody. Somewhere in the dark building, a music box is playing.
 
 - Eight areas, eleven quests and three endings
-- Five classes: Vanguard, Mender, Weaver, Ghost and Marksman, or roll your own hero
+- Five classes: Vanguard, Mender, Weaver, Ghost and Marksman. Make your own hero, male or female, or take a ready-made one
+- Plays on computers, tablets and phones, held upright or sideways
 - Blades, pistols, rifles, hacking, voltage, heat and nanites, with wounds, cover of darkness and stealth
 - Up to four players online, each with their own view and free to go their own way
 
@@ -16,7 +17,7 @@ It has been night in Veyra Low for sixty-one years. The Helion Concord owns a mi
 1. One person chooses **Host a game**, picks a difficulty and a hero, and gets an eight-character code and a link.
 2. The others open the link, or choose **Join a game** and type the code. They appear next to the host.
 
-- The game runs on the host's computer and is saved there. If the host closes the window it stops for everyone. **Continue the last party** brings it back with the same code.
+- The game runs on the host's device and is saved there. If the host closes the window, or their phone goes to sleep, it stops for everyone. **Continue the last party** brings it back with the same code.
 - Friends can join late, drop out and come back. Somebody new can take a free place.
 - Turns are only taken in order in or near a fight, and fights grow with the number and level of the heroes in them.
 - Click a fallen companion to help them up. Right-click a companion next to you to hand things over.
@@ -35,6 +36,8 @@ It has been night in Veyra Low for sixty-one years. The Helion Concord owns a mi
 | Right click / Esc | cancel |
 | Mouse wheel | zoom |
 | F5 | save (the game also saves on every area change) |
+
+**On a phone** there is no menu bar. Tap where you want to go, and tap people, doors and enemies. Tap your hero, or the face in the corner, for the menu. When an enemy is near, attack and skill buttons appear by your thumbs. In a party, tap a companion's portrait to hand things over.
 
 ## Your own heroes
 

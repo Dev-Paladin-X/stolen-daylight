@@ -247,6 +247,9 @@ E.playerClick=(x,y)=>{ const G=SS.G; if(!G||G.over) return; if(E.busy){ E.stop()
   if(E.inCombat()){ const q=E.path(p.x,p.y,x,y,{player:true}); if(q.length) walk(q.slice(0,1)); return; }
   E.playerGoTo(x,y); };
 
+// what a click on your own tile would do, in a word; '' for nothing but waiting
+E.underfoot=()=>{ const G=SS.G,p=G&&G.player,m=G&&G.map; if(!p||!m||p.dead||p.down) return ''; if(itemsAt(p.x,p.y).length) return 'Pick up'; if(m.exits.some(e=>over(e,p.x,p.y))) return 'Leave'; const q=propAt(p.x,p.y); return q&&usable(q)?'Use':''; };
+
 // ---------- interaction ----------
 E.openDoor=d=>{ d.open=true; SS.emit('door',{door:d}); E.computeFov(); spotCheck(); };
 function noise(r){ const p=P(); for(const a of M().actors) if(!a.dead&&a.faction==='hostile'&&SS.dist(a,p)<=r&&SS.ai) safe(()=>SS.ai.alert(a)); }
